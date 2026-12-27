@@ -21,46 +21,7 @@ set -u
 export UV_NO_CONFIG=1
 
 REPO_URL="${HERMES_REPO_URL:-https://github.com/norgai/hermes-agent.git}"
-# Colors
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[0;33m'
-BLUE='\033[0;34m'
-MAGENTA='\033[0;35m'
-CYAN='\033[0;36m'
-NC='\033[0m' # No Color
-BOLD='\033[1m'
-
-# Configuration
-REPO_URL_SSH="${HERMES_REPO_SSH:-git@github.com:norgai/hermes-agent.git}"
-REPO_URL_HTTPS="${HERMES_REPO_HTTPS:-https://github.com/norgai/hermes-agent.git}"
-HERMES_HOME="${HERMES_HOME:-$HOME/.hermes}"
-# INSTALL_DIR is resolved AFTER arg parsing and OS detection so we can pick an
-# FHS-style layout for root installs.  Track whether the user gave us an
-# explicit directory — if so we never override it.
-if [ -n "${HERMES_INSTALL_DIR:-}" ]; then
-    INSTALL_DIR="$HERMES_INSTALL_DIR"
-    INSTALL_DIR_EXPLICIT=true
-else
-    INSTALL_DIR=""
-    INSTALL_DIR_EXPLICIT=false
-fi
-PYTHON_VERSION="3.11"
-NODE_VERSION="22"
-
-# FHS-style root install layout (set by resolve_install_layout when applicable):
-#   code at /usr/local/lib/hermes-agent, command at /usr/local/bin/hermes,
-#   data still at /root/.hermes (HERMES_HOME).  Matches Claude Code / Codex CLI
-#   and keeps Docker bind-mounted /root/ volumes lean.
-ROOT_FHS_LAYOUT=false
-
-# Options
-USE_VENV=true
-RUN_SETUP=true
 BRANCH="${HERMES_BRANCH:-develop}"
-=======
-REPO_URL="${HERMES_REPO_URL:-https://github.com/NousResearch/hermes-agent.git}"
-BRANCH="main"
 INSTALL_COMMIT=""
 # The update channel to install: stable (the latest published release, the default for the
 # official repository's main line) or main (every commit). An explicit choice is persisted.
@@ -84,7 +45,6 @@ INSTALL_RUN_ID=""
 FAILURE_CLASS=""
 INSTALL_SIGNAL=""
 INSTALL_IN_STAGE=false
->>>>>>> feat/advanced-routing
 
 while [ $# -gt 0 ]; do
     case "$1" in
