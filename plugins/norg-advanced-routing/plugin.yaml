@@ -1,0 +1,6 @@
+name: norg-advanced-routing
+version: "1.0.0"
+description: "Offer Manifest's Advanced Reasoning tier from Telegram when a call would use Complex or Reasoning."
+author: NORG
+provides_hooks:
+  - post_llm_call
