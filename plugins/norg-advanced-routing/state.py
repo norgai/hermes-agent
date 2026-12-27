@@ -45,6 +45,10 @@ class Offers:
         with self._lock:
             return self._model if self._clock() < self._until else None
 
+    def seconds_left(self) -> float:
+        with self._lock:
+            return max(0.0, self._until - self._clock())
+
     def may_prompt(self) -> bool:
         with self._lock:
             return self._may_prompt()

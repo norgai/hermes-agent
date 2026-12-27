@@ -96,6 +96,20 @@ def test_a_specialist_topic_is_announced_once_per_turn(plugin):
     assert plugin.offers.may_prompt()
 
 
+def test_each_opted_in_question_reports_the_time_left(plugin):
+    call(plugin)
+    plugin.offers.choose(only_prompt(plugin), FABLE)
+    plugin.sent.clear()
+    call(plugin, turn_id="t2")
+    call(plugin, turn_id="t2")
+    plugin.now[0] += 150
+    call(plugin, turn_id="t3")
+    assert [args[2] for args, _ in plugin.sent] == [
+        "Advanced Reasoning model - Fable 5.2 used. 15:00 left.",
+        "Advanced Reasoning model - Fable 5.2 used. 12:30 left.",
+    ]
+
+
 def test_a_router_failure_means_normal_routing(plugin, monkeypatch):
     monkeypatch.setattr(plugin.manifest, "preview", lambda *a: 1 / 0)
     assert call(plugin) is None

@@ -77,14 +77,22 @@ def _ask(chat_id: str, thread_id: Optional[str], turn_id: str, tier: str) -> Non
         prompt.waiting = False
 
 
-def _notice(chat_id: str, thread_id: Optional[str], turn_id: str, model: str) -> None:
-    """Say once per turn that a specialist topic was answered by the Advanced model."""
+def _time_left() -> str:
+    minutes, seconds = divmod(int(offers.seconds_left()), 60)
+    return f"{minutes}:{seconds:02d} left"
+
+
+def _notice(chat_id: str, thread_id: Optional[str], turn_id: str, model: str, extra: str = "") -> None:
+    """Say once per turn that the Advanced model is answering."""
     if turn_id in _noticed:
         return
     _noticed.append(turn_id)
     name = next((label for label, known in models().values() if known == model), model)
-    text = f"Advanced Reasoning model - {name.removesuffix(' (default)')} used."
-    _on_loop(_send(chat_id, thread_id, text))
+    text = f"Advanced Reasoning model - {name.removesuffix(' (default)')} used.{extra}"
+    try:
+        _on_loop(_send(chat_id, thread_id, text))
+    except Exception:  # a lost notice must not change the routing
+        logger.warning("norg-advanced-routing: notice not sent", exc_info=True)
 
 
 def _headers(request: dict, tier: str, model: Optional[str] = None) -> dict:
@@ -124,7 +132,10 @@ def _route(request: dict, turn_id: str) -> Optional[dict]:
     if offers.active_model() is None:
         _ask(chat_id, thread_id, turn_id, tier)
     model = offers.active_model()
-    return _headers(request, ADVANCED, model) if model else _headers(request, tier)
+    if not model:
+        return _headers(request, tier)
+    _notice(chat_id, thread_id, turn_id, model, f" {_time_left()}.")
+    return _headers(request, ADVANCED, model)
 
 
 def remember(turn_id: str = "", conversation_history: Optional[list] = None, **_: Any) -> None:
@@ -174,10 +185,10 @@ async def on_tap(update: Any, context: Any) -> None:
         return
     label, model = choice
     offers.choose(prompt, model)
-    await query.answer(f"{label} for 15 minutes.")
+    await query.answer(f"{label}: {_time_left()}.")
     if not prompt.waiting and prompt.history and not prompt.upgrading:
         prompt.upgrading = True
-        await query.message.reply_text(f"Working on an upgraded answer with {label}…")
+        await query.message.reply_text(f"Working on an upgraded answer with {label}… {_time_left()} on Advanced.")
         threading.Thread(target=_upgrade, args=(prompt, label, model), daemon=True).start()
 
 
