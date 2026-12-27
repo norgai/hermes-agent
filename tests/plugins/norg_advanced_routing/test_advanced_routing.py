@@ -28,7 +28,7 @@ def plugin(monkeypatch):
     monkeypatch.setattr(module, "_send", lambda *a, **k: module.sent.append((a, k)))
     monkeypatch.setattr(module, "_on_loop", lambda _: None)
     monkeypatch.setattr(module, "WAIT_SECS", 0.01)
-    monkeypatch.setattr(module.manifest, "preview", lambda request, recent: module.tier)
+    monkeypatch.setattr(module.manifest, "preview", lambda request, recent: (module.tier, FABLE))
     monkeypatch.setattr("gateway.session_context.get_session_env",
                         lambda name, default="": "42" if name.endswith("CHAT_ID") else default)
     module.tier = "reasoning"
@@ -79,11 +79,21 @@ def test_background_work_is_never_prompted(plugin, context):
     assert plugin.sent == []
 
 
-@pytest.mark.parametrize("tier", ["simple", "standard", "advanced_reasoning"])
+@pytest.mark.parametrize("tier", ["simple", "standard"])
 def test_other_tiers_are_left_alone(plugin, tier):
     plugin.tier = tier
     assert call(plugin) is None
     assert plugin.sent == []
+
+
+def test_a_specialist_topic_is_announced_once_per_turn(plugin):
+    plugin.tier = "advanced_reasoning"
+    assert call(plugin) is None
+    assert call(plugin) is None
+    call(plugin, turn_id="t2")
+    texts = [args[2] for args, _ in plugin.sent]
+    assert texts == ["Advanced Reasoning model - Fable 5.2 used."] * 2
+    assert plugin.offers.may_prompt()
 
 
 def test_a_router_failure_means_normal_routing(plugin, monkeypatch):

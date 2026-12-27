@@ -30,6 +30,7 @@ DEFAULT_MODELS = {
 offers = Offers()
 _recent: deque = deque(maxlen=5)
 _telegram: dict[str, Any] = {}
+_noticed: deque = deque(maxlen=50)  # turns already told about an automatic Advanced call
 
 
 def models() -> dict[str, tuple[str, str]]:
@@ -76,6 +77,16 @@ def _ask(chat_id: str, thread_id: Optional[str], turn_id: str, tier: str) -> Non
         prompt.waiting = False
 
 
+def _notice(chat_id: str, thread_id: Optional[str], turn_id: str, model: str) -> None:
+    """Say once per turn that a specialist topic was answered by the Advanced model."""
+    if turn_id in _noticed:
+        return
+    _noticed.append(turn_id)
+    name = next((label for label, known in models().values() if known == model), model)
+    text = f"Advanced Reasoning model - {name.removesuffix(' (default)')} used."
+    _on_loop(_send(chat_id, thread_id, text))
+
+
 def _headers(request: dict, tier: str, model: Optional[str] = None) -> dict:
     headers = {**(request.get("extra_headers") or {}), "x-norg-tier": tier}
     if model:
@@ -100,14 +111,18 @@ def _route(request: dict, turn_id: str) -> Optional[dict]:
     from gateway.session_context import get_session_env
 
     chat_id = get_session_env("HERMES_SESSION_CHAT_ID", "")
-    if not chat_id or (offers.active_model() is None and not offers.may_prompt()):
+    if not chat_id:
         return None
-    tier = manifest.preview(request, list(_recent))
+    thread_id = get_session_env("HERMES_SESSION_THREAD_ID", "") or None
+    tier, chosen = manifest.preview(request, list(_recent))
     _recent.appendleft(tier)
-    if tier not in OFFERED_TIERS:
-        return None  # simple, standard, or a specialist topic Manifest already sends to Advanced
+    if tier == ADVANCED:  # a specialist topic: Manifest routes it there without being asked
+        _notice(chat_id, thread_id, turn_id, chosen)
+        return None
+    if tier not in OFFERED_TIERS or (offers.active_model() is None and not offers.may_prompt()):
+        return None
     if offers.active_model() is None:
-        _ask(chat_id, get_session_env("HERMES_SESSION_THREAD_ID", "") or None, turn_id, tier)
+        _ask(chat_id, thread_id, turn_id, tier)
     model = offers.active_model()
     return _headers(request, ADVANCED, model) if model else _headers(request, tier)
 

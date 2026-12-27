@@ -38,8 +38,8 @@ def _text(content: Any) -> str:
     return ""
 
 
-def preview(request: dict, recent_tiers: list[str]) -> str:
-    """Ask Manifest which tier this request would get."""
+def preview(request: dict, recent_tiers: list[str]) -> tuple[str, str]:
+    """Ask Manifest which tier and model this request would get."""
     messages = [{"role": m.get("role"), "content": _text(m.get("content"))} for m in request.get("messages", [])]
     while sum(len(m["content"]) for m in messages) > _PREVIEW_LIMIT:
         longest = max(messages, key=lambda m: len(m["content"]))
@@ -51,7 +51,8 @@ def preview(request: dict, recent_tiers: list[str]) -> str:
     if recent_tiers:
         body["recentTiers"] = recent_tiers
     root = _base().removesuffix("/v1")
-    return _post(f"{root}/api/v1/routing/resolve", body, {}, 10)["tier"]
+    decision = _post(f"{root}/api/v1/routing/resolve", body, {}, 10)
+    return decision["tier"], decision.get("model") or ""
 
 
 def plain_history(history: list) -> list[dict]:
