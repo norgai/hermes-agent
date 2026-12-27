@@ -62,8 +62,8 @@ def test_prompts_again_after_fifteen_minutes(plugin):
 
 def test_choice_during_the_wait_applies_at_once_then_expires(plugin, monkeypatch):
     monkeypatch.setattr(plugin, "WAIT_SECS", 5)
-    monkeypatch.setattr(plugin, "_on_loop", lambda _: threading.Timer(
-        0.02, lambda: plugin.offers.choose(only_prompt(plugin), FABLE)).start())
+    tap_once = iter([threading.Timer(0.02, lambda: plugin.offers.choose(only_prompt(plugin), FABLE))])
+    monkeypatch.setattr(plugin, "_on_loop", lambda _: [timer.start() for timer in tap_once])
     assert call(plugin) == {"x-norg-tier": "advanced_reasoning", "x-norg-model": FABLE}
     plugin.tier = "standard"
     assert call(plugin) is None
