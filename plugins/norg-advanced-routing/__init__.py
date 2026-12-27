@@ -82,6 +82,11 @@ def _time_left() -> str:
     return f"{minutes}:{seconds:02d} left"
 
 
+def _family(model: str) -> str:
+    """The short name of a routed model: Opus or Sonnet, else its id."""
+    return next((name for name in ("Opus", "Sonnet", "Haiku") if name.lower() in model), model)
+
+
 def _notice(chat_id: str, thread_id: Optional[str], turn_id: str, model: str, extra: str = "") -> None:
     """Say once per turn that the Advanced model is answering."""
     if turn_id in _noticed:
@@ -134,7 +139,7 @@ def _route(request: dict, turn_id: str) -> Optional[dict]:
     model = offers.active_model()
     if not model:
         return _headers(request, tier)
-    _notice(chat_id, thread_id, turn_id, model, f" {_time_left()}.")
+    _notice(chat_id, thread_id, turn_id, model, f" {_time_left()} until reverting to {_family(chosen)}.")
     return _headers(request, ADVANCED, model)
 
 
